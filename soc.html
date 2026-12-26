@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://img.icons8.com; connect-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'self'">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CYBERNEXA | مركز العمليات الأمنية</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -38,6 +39,7 @@
             .soc-header h1 { font-size: 22px; }
         }
     </style>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-192.png">
 </head>
 <body class="soc-body">
     <div class="sidebar">
@@ -52,38 +54,39 @@
         <div class="soc-header">
             <h1>مركز العمليات الأمنية (SOC)</h1>
             <span style="color: var(--accent); display: flex; align-items: center; gap: 5px;">
-                <span style="width: 10px; height: 10px; background: var(--accent); border-radius: 50%; display: inline-block;"></span> عرض تجريبي
+                <span style="width: 10px; height: 10px; background: var(--accent); border-radius: 50%; display: inline-block;"></span> بيانات حقيقية
             </span>
         </div>
 
         <div class="stats-grid">
             <div class="stat-box">
-                <h3>الهجمات التي تم صدها</h3>
-                <div class="value" id="statBlocked" style="color: var(--accent);">14,203</div>
+                <h3>محاولات دخول فاشلة (24 ساعة)</h3>
+                <div class="value" id="statBlocked" style="color: var(--accent);">-</div>
             </div>
             <div class="stat-box">
-                <h3>تهديدات نشطة حالياً</h3>
-                <div class="value" id="statThreats" style="color: #ff8a8a;">3</div>
+                <h3>أحداث تحذيرية (24 ساعة)</h3>
+                <div class="value" id="statThreats" style="color: #ff8a8a;">-</div>
             </div>
             <div class="stat-box">
-                <h3>الأجهزة المتصلة</h3>
-                <div class="value" id="statDevices">842</div>
+                <h3>تذاكر مفتوحة</h3>
+                <div class="value" id="statDevices">-</div>
             </div>
         </div>
 
-        <h3 style="margin-bottom: 15px;">سجل الأحداث (عرض تجريبي)</h3>
+        <h3 style="margin-bottom: 15px;">سجل الأحداث (من سجل التدقيق)</h3>
         <div class="log-container" id="logContainer" role="log" aria-live="polite">
             <!-- سيتم إضافة السجلات هنا -->
         </div>
     </div>
 
+    <script src="js/config.js"></script>
     <script src="js/soc.js"></script>
     <script>
         // الخروج كان رابط "#" ما بيعمل حاجة. دلوقتي بيمسح الجلسة من السيرفر ثم يحوّل لصفحة الدخول
         document.getElementById('socLogout').addEventListener('click', async (e) => {
             e.preventDefault();
             try {
-                await fetch('https://s7e7sfnablec-production-12fbya08.us-central1.suga.run/api/auth/logout', { method: 'POST', credentials: 'include' });
+                await fetch(window.CYBERNEXA_API_BASE + '/auth/logout', { method: 'POST', headers: window.cnHeaders(), credentials: 'include' });
             } catch (_) { /* نكمل على أي حال */ }
             window.location.href = 'login.html';
         });

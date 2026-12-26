@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://img.icons8.com; connect-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'self'">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CYBERNEXA | مركز العمليات</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -39,6 +40,7 @@
         .table-wrap { overflow-x: auto; }
         @media (max-width: 600px) { .navbar { padding: 14px 16px; } .container { padding: 12px; margin-top: 20px; } }
     </style>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-192.png">
 </head>
 <body class="dashboard-body">
 
@@ -75,10 +77,19 @@
             <!-- 3. فاحص الملفات -->
             <div class="card">
                 <h3>📁 فاحص الملفات (File Scanner)</h3>
-                <p style="color:#94a3b8; font-size:14px; margin-bottom:15px;">فحص الملفات بحثاً عن فيروسات أو أكواد خبيثة.</p>
-                <input type="text" id="fileInput" class="input-field" placeholder="اسم الملف (مثال: virus.exe)" aria-label="اسم الملف">
+                <p style="color:#94a3b8; font-size:14px; margin-bottom:15px;">تحليل الملف داخل متصفحك (بصمة SHA-256 + نوع المحتوى الحقيقي). الملف نفسه لا يُرفع.</p>
+                <input type="file" id="fileInput" class="input-field" aria-label="اختر الملف المراد فحصه">
                 <button onclick="scanFile()" class="btn-action">بدء الفحص</button>
                 <div id="fileResult" class="result-box" role="status" aria-live="polite"></div>
+            </div>
+
+            <!-- 3.5 فاحص SSL/TLS -->
+            <div class="card">
+                <h3>🔒 فاحص SSL/TLS</h3>
+                <p style="color:#94a3b8; font-size:14px; margin-bottom:15px;">افحص شهادة الدومين وإصدار البروتوكول وتاريخ الانتهاء.</p>
+                <input type="text" id="sslInput" class="input-field" placeholder="example.com" aria-label="الدومين المراد فحص شهادته" dir="ltr">
+                <button onclick="scanSsl()" class="btn-action">بدء الفحص</button>
+                <div id="sslResult" class="result-box" role="status" aria-live="polite"></div>
             </div>
 
             <!-- 4. قسم استخبارات التهديدات -->
@@ -131,6 +142,15 @@
         </div>
     </div>
 
+    <script src="js/config.js"></script>
     <script src="js/dashboard.js"></script>
+<div style="text-align:center; margin:30px;">
+    <a href="privacy.html" style="color:#94a3b8;">سياسة الخصوصية</a> ·
+    <button id="verifyEmail" style="background:none; border:0; color:#38bdf8; cursor:pointer; font:inherit;">تفعيل البريد</button> <span id="verifyMsg" role="status"></span> ·
+    <button id="deleteAccount" style="background:none; border:0; color:#f87171; cursor:pointer; font:inherit;">حذف حسابي</button>
+    <form id="deleteForm" hidden><input type="password" id="deletePass" placeholder="كلمة المرور للتأكيد" required>
+    <button type="submit">حذف نهائي</button> <span id="deleteMsg" role="alert"></span></form>
+</div>
+<script src="js/account.js"></script>
 </body>
 </html>

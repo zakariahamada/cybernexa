@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://img.icons8.com; connect-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'self'">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CYBERNEXA | استخبارات التهديدات</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,6 +28,7 @@
         .back-btn { display: inline-block; margin-top: 20px; color: var(--accent); text-decoration: none; }
         a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
     </style>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-192.png">
 </head>
 <body class="body-dark">
     <div class="header-intel">
@@ -40,6 +42,7 @@
     </div>
 
     <!-- الصفحة الأصلية ما كانش فيها سكريبت، فالقائمة كانت بتفضل فاضية -->
+    <script src="js/config.js"></script>
     <script src="js/threat-intel.js"></script>
 </body>
 </html>

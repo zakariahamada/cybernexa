@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://img.icons8.com; connect-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'self'">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CYBERNEXA | الدعم الفني</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,6 +28,7 @@
         a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
         @media (max-width: 600px) { .navbar { padding: 14px 16px; } .container { padding: 12px; margin-top: 20px; } }
     </style>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-192.png">
 </head>
 <body>
     <nav class="navbar">
@@ -50,6 +52,7 @@
             </div>
         </div>
     </div>
+    <script src="js/config.js"></script>
     <script src="js/tickets.js"></script>
 </body>
 </html>
