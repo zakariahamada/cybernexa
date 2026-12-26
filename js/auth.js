@@ -1,11 +1,11 @@
 // عنوان السيرفر على Suga
-const API_URL = 'https://s7e7sfnablec-production-12fbya08.us-central1.suga.run/api/auth';
+const API_URL = window.CYBERNEXA_API_BASE + '/auth';
 
 // يرسل الطلب ويرجّع { ok, data } أو يرمي خطأ اتصال حقيقي فقط
 async function postJSON(path, payload) {
     const response = await fetch(`${API_URL}${path}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: window.cnHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(payload),
         credentials: 'include' // لاستقبال كوكي الـ JWT
     });

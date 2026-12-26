@@ -1,16 +1,14 @@
-const express = require('express');
-const authController = require('../controllers/authController');
+const router = require('express').Router();
+const controller = require('../controllers/authController');
 const { protect } = require('../middleware/authMiddleware');
-
-const router = express.Router();
-
-router.post('/register', authController.register);
-router.post('/login', authController.login);
-router.post('/logout', authController.logout);
-router.get('/me', protect, authController.getMe);
-
-// مسارات OTP
-router.post('/send-otp', protect, authController.sendOTP);
-router.post('/verify-otp', protect, authController.verifyOTP);
-
+router.post('/register', controller.register);
+router.post('/login', controller.login);
+const recovery = require('../controllers/recoveryController');
+router.post('/forgot', recovery.forgot);
+router.post('/reset', recovery.reset);
+router.post('/verify', recovery.verify);
+router.post('/send-verification', protect, recovery.sendVerification);
+router.get('/me', protect, controller.getMe);
+router.delete('/me', protect, controller.deleteMe);
+router.post('/logout', protect, controller.logout);
 module.exports = router;

@@ -1,4 +1,4 @@
-const API_BASE = 'https://s7e7sfnablec-production-12fbya08.us-central1.suga.run/api';
+const API_BASE = window.CYBERNEXA_API_BASE;
 
 const SEVERITY = {
     High:   { card: 'severity-high', badge: 'badge-high', label: 'عالية' },

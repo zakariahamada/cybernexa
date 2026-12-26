@@ -1,15 +1,9 @@
-const express = require('express');
-const scanController = require('../controllers/scanController');
+const router = require('express').Router();
+const controller = require('../controllers/scanController');
 const { protect } = require('../middleware/authMiddleware');
-
-const router = express.Router();
-
-// كل المسارات دي محمية (لازم المستخدم يكون مسجل دخول)
 router.use(protect);
-
-router.post('/url', scanController.scanUrl);
-router.post('/password', scanController.scanPassword);
-router.post('/file', scanController.scanFile);
-router.get('/history', scanController.getHistory);
-
+router.post('/url', controller.scanUrl);
+router.post('/file', controller.scanFile);
+router.post('/ssl', controller.scanSsl);
+router.get('/history', controller.getHistory);
 module.exports = router;

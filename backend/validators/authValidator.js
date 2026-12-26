@@ -1,17 +1,16 @@
 const Joi = require('joi');
-
-const registerSchema = Joi.object({
-  name: Joi.string().min(2).max(50).required(),
-  email: Joi.string().email().optional(),
-  phone: Joi.string().min(10).max(15).optional(),
-  password: Joi.string().min(8).optional(),
-  googleId: Joi.string().optional()
-}).or('email', 'phone', 'googleId');
-
-const loginSchema = Joi.object({
-  email: Joi.string().email().optional(),
-  phone: Joi.string().optional(),
-  password: Joi.string().required()
-}).or('email', 'phone');
-
-module.exports = { registerSchema, loginSchema };
+const identifier = Joi.alternatives().try(
+  Joi.string().email({ tlds: { allow: false } }).max(254),
+  Joi.string().pattern(/^\+?[0-9\s()-]{7,20}$/)
+);
+exports.registerSchema = Joi.object({
+  name: Joi.string().trim().min(2).max(80).required(),
+  email: identifier,
+  phone: identifier,
+  password: Joi.string().min(8).max(128).required()
+}).or('email', 'phone').messages({ 'object.missing': 'أدخل البريد الإلكتروني أو رقم الهاتف' });
+exports.loginSchema = Joi.object({
+  email: identifier,
+  phone: identifier,
+  password: Joi.string().min(1).max(128).required()
+}).or('email', 'phone').messages({ 'object.missing': 'أدخل البريد الإلكتروني أو رقم الهاتف' });

@@ -6,10 +6,14 @@ const protect = async (req, res, next) => {
     const token = req.cookies.jwt;
     if (!token) return res.status(401).json({ message: 'غير مصرح لك بالدخول' });
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    // select('-password'): ما نحمّلش هاش كلمة المرور مع المستخدم (وإلا ممكن يتبعت للواجهة في /auth/me)
-    const currentUser = await User.findById(decoded.id).select('-password');
+    const decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
+    // select('-passwordHash'): ما نحمّلش هاش كلمة المرور مع المستخدم (وإلا ممكن يتبعت للواجهة في /auth/me)
+    const currentUser = await User.findById(decoded.id).select('-passwordHash');
     if (!currentUser) return res.status(401).json({ message: 'المستخدم غير موجود' });
+    // Legacy tokens without a version are treated as version 0 and revoked at next logout.
+    if (Number(decoded.version || 0) !== Number(currentUser.tokenVersion || 0)) {
+      return res.status(401).json({ message: 'انتهت الجلسة، سجّل الدخول مرة أخرى' });
+    }
 
     req.user = currentUser;
     next();

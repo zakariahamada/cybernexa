@@ -1,4 +1,4 @@
-const API_BASE = 'https://s7e7sfnablec-production-12fbya08.us-central1.suga.run/api';
+const API_BASE = window.CYBERNEXA_API_BASE;
 const API_URL = `${API_BASE}/admin`;
 
 // يحوّل المستخدم غير المصرح له (والتحقق الحقيقي لازم يفضل على السيرفر)
@@ -96,6 +96,7 @@ async function deleteUser(id, btn) {
     try {
         const response = await fetch(`${API_URL}/users/${encodeURIComponent(id)}`, {
             method: 'DELETE',
+            headers: window.cnHeaders(),
             credentials: 'include'
         });
         if (response.ok) {
@@ -179,7 +180,7 @@ async function replyTicket(id, input, btn) {
     try {
         const response = await fetch(`${API_BASE}/tickets/${encodeURIComponent(id)}/reply`, {
             method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
+            headers: window.cnHeaders({ 'Content-Type': 'application/json' }),
             body: JSON.stringify({ adminReply: reply }),
             credentials: 'include'
         });

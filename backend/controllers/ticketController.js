@@ -1,17 +1,44 @@
-const express = require('express');
-const ticketController = require('../controllers/ticketController');
-const { protect, restrictTo } = require('../middleware/authMiddleware');
+const mongoose = require('mongoose');
+const Ticket = require('../models/Ticket');
+const { audit } = require('../lib/audit');
 
-const router = express.Router();
+exports.createTicket = async (req, res) => {
+  try {
+    const subject = typeof req.body.subject === 'string' ? req.body.subject.trim() : '';
+    const message = typeof req.body.message === 'string' ? req.body.message.trim() : '';
+    if (subject.length < 3 || subject.length > 120 || message.length < 5 || message.length > 5000) {
+      return res.status(400).json({ status: 'error', message: 'تحقق من موضوع التذكرة وتفاصيلها' });
+    }
+    const ticket = await Ticket.create({ user: req.user._id, subject, message });
+    audit(req, 'ticket_created', { details: String(ticket._id) });
+    return res.status(201).json({ status: 'success', data: ticket });
+  } catch (_) { return res.status(500).json({ status: 'error', message: 'تعذر إنشاء التذكرة' }); }
+};
 
-router.use(protect); // كل المسارات دي محتاجة تسجيل دخول
+exports.getMyTickets = async (req, res) => {
+  try {
+    const data = await Ticket.find({ user: req.user._id }).sort({ createdAt: -1 }).limit(100).lean();
+    return res.json({ status: 'success', data });
+  } catch (_) { return res.status(500).json({ status: 'error', message: 'تعذر تحميل التذاكر' }); }
+};
 
-// للمستخدم العادي
-router.post('/', ticketController.createTicket);
-router.get('/my-tickets', ticketController.getMyTickets);
+exports.getAllTickets = async (_req, res) => {
+  try {
+    const data = await Ticket.find().populate('user', 'name email').sort({ createdAt: -1 }).limit(300).lean();
+    return res.json({ status: 'success', data });
+  } catch (_) { return res.status(500).json({ status: 'error', message: 'تعذر تحميل التذاكر' }); }
+};
 
-// للمدير فقط (كانت محمية بـ protect بس، فأي مستخدم كان يقدر يشوف كل التذاكر ويرد عليها)
-router.get('/all', restrictTo('admin'), ticketController.getAllTickets);
-router.put('/:id/reply', restrictTo('admin'), ticketController.replyTicket);
-
-module.exports = router;
+exports.replyTicket = async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.status(400).json({ status: 'error', message: 'معرّف التذكرة غير صحيح' });
+    const adminReply = typeof req.body.adminReply === 'string' ? req.body.adminReply.trim() : '';
+    if (!adminReply || adminReply.length > 5000) return res.status(400).json({ status: 'error', message: 'اكتب ردًا صحيحًا' });
+    const ticket = await Ticket.findByIdAndUpdate(req.params.id, {
+      $set: { adminReply, status: 'closed', repliedBy: req.user._id, repliedAt: new Date() }
+    }, { new: true, runValidators: true });
+    if (!ticket) return res.status(404).json({ status: 'error', message: 'التذكرة غير موجودة' });
+    audit(req, 'ticket_replied', { details: String(ticket._id) });
+    return res.json({ status: 'success', data: ticket });
+  } catch (_) { return res.status(500).json({ status: 'error', message: 'تعذر إرسال الرد' }); }
+};

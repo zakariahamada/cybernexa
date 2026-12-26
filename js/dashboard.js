@@ -1,7 +1,10 @@
 // رابط السيرفر على Suga
-const API_URL = 'https://s7e7sfnablec-production-12fbya08.us-central1.suga.run/api';
+const API_URL = window.CYBERNEXA_API_BASE;
 
-const SCAN_TYPES = { url: 'رابط', file: 'ملف', password: 'كلمة مرور' };
+const SCAN_TYPES = { url: 'رابط', file: 'ملف', password: 'كلمة مرور', ssl: 'SSL/TLS' };
+
+// كلمة المرور: خطر لو > 50. باقي الفحوصات: مشبوه من 40 فأكثر
+const isRisky = (type, score) => (type === 'password' ? Number(score) > 50 : Number(score) >= 40);
 
 // طلب عام: يحوّل لصفحة الدخول لو الجلسة انتهت، ويرجّع { ok, data }
 async function api(path, options = {}) {
@@ -18,7 +21,7 @@ async function api(path, options = {}) {
 function postJSON(path, payload) {
     return api(path, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: window.cnHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(payload)
     });
 }
@@ -52,7 +55,7 @@ function historyRow(scan) {
     cells.forEach((text, i) => {
         const td = document.createElement('td');
         td.textContent = text;
-        if (i === 2) td.style.color = Number(scan.riskScore) > 50 ? '#ff8a8a' : 'var(--accent)';
+        if (i === 2) td.style.color = isRisky(scan.type, scan.riskScore) ? '#ff8a8a' : 'var(--accent)';
         tr.appendChild(td);
     });
     return tr;
@@ -88,7 +91,7 @@ async function loadHistory() {
 }
 
 // تشغيل فحص عام (يقفل الزرار أثناء الفحص ويعرض رسالة الخطأ الحقيقية)
-async function runScan({ path, payload, resultId, busyText }) {
+async function runScan({ path, payload, resultId, busyText, type }) {
     const resultBox = document.getElementById(resultId);
     const btn = resultBox.previousElementSibling; // الزرار قبل صندوق النتيجة مباشرة
 
@@ -104,8 +107,12 @@ async function runScan({ path, payload, resultId, busyText }) {
             resultBox.textContent = body.message || (status >= 500 ? 'حصلت مشكلة في السيرفر، حاول تاني.' : 'تعذر إتمام الفحص');
             return;
         }
-        resultBox.className = `result-box ${Number(body.data.riskScore) > 50 ? 'result-danger' : 'result-safe'}`;
-        resultBox.textContent = body.data.result;
+        resultBox.className = `result-box ${isRisky(type, body.data.riskScore) ? 'result-danger' : 'result-safe'}`;
+        // نعرض تفاصيل النتيجة سطر بسطر (textContent فقط لمنع XSS)
+        const lines = Array.isArray(body.details) ? body.details.filter(d => d.points > 0 || d.severity === 'info').map(d => '• ' + d.message) : [];
+        resultBox.style.whiteSpace = 'pre-line';
+        resultBox.style.wordBreak = 'break-word';
+        resultBox.textContent = [`درجة الخطورة: ${body.data.riskScore}/100`, ...lines].join('\n') || body.data.result;
         loadHistory();
     } catch (error) {
         if (error.message !== 'unauthorized') {
@@ -128,7 +135,7 @@ function needInput(resultId, text) {
 function scanUrl() {
     const url = document.getElementById('urlInput').value.trim();
     if (!url) return needInput('urlResult', 'الرجاء إدخال رابط');
-    return runScan({ path: '/scans/url', payload: { url }, resultId: 'urlResult', busyText: 'جاري الفحص...' });
+    return runScan({ path: '/scans/url', payload: { url }, resultId: 'urlResult', busyText: 'جاري الفحص...', type: 'url' });
 }
 
 // 4. فحص كلمة المرور
@@ -136,21 +143,55 @@ function scanPassword() {
     const input = document.getElementById('passInput');
     const password = input.value;
     if (!password) return needInput('passResult', 'الرجاء إدخال كلمة المرور');
-    return runScan({ path: '/scans/password', payload: { password }, resultId: 'passResult', busyText: 'جاري التحليل...' })
-        .finally(() => { input.value = ''; }); // نمسح الحقل بعد الإرسال
+
+    // Privacy by design: analyze locally. The password is never sent to the server or stored.
+    let score = 0;
+    if (password.length >= 12) score += 35;
+    else if (password.length >= 8) score += 25;
+    if (/[a-z]/.test(password)) score += 10;
+    if (/[A-Z]/.test(password)) score += 15;
+    if (/\d/.test(password)) score += 15;
+    if (/[^a-zA-Z0-9]/.test(password)) score += 20;
+    if (/(.)\1{2,}/.test(password)) score -= 10;
+    if (/password|123456|qwerty|admin/i.test(password)) score -= 25;
+    score = Math.max(0, Math.min(100, score));
+    const label = score >= 80 ? 'قوية جداً' : score >= 60 ? 'قوية' : score >= 35 ? 'متوسطة' : 'ضعيفة';
+    const box = document.getElementById('passResult');
+    box.style.display = 'block';
+    box.className = `result-box ${score >= 60 ? 'result-safe' : 'result-danger'}`;
+    box.textContent = `تقييم القوة: ${label} (${score}/100)\nتم التحليل داخل متصفحك فقط؛ لم يتم إرسال كلمة المرور أو حفظها.`;
+    input.value = '';
 }
 
-// 5. فحص الملفات
-function scanFile() {
-    const fileName = document.getElementById('fileInput').value.trim();
-    if (!fileName) return needInput('fileResult', 'الرجاء إدخال اسم الملف');
-    return runScan({ path: '/scans/file', payload: { fileName, fileSize: 10 }, resultId: 'fileResult', busyText: 'جاري فحص الملف...' });
+// 5. فحص الملفات: الملف ما بيترفعش. بنحسب SHA-256 وأول 16 بايت في المتصفح ونبعتهم مع الاسم والحجم
+const bufHex = (buf) => Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
+async function scanFile() {
+    const input = document.getElementById('fileInput');
+    const file = input.files && input.files[0];
+    if (!file) return needInput('fileResult', 'اختر ملفاً أولاً');
+    if (file.size > 100 * 1024 * 1024) return needInput('fileResult', 'الحد الأقصى لحجم الفحص 100 ميجا');
+    let sha256 = '', headHex = '';
+    try {
+        sha256 = bufHex(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()));
+        headHex = bufHex(await file.slice(0, 16).arrayBuffer());
+    } catch (_) { /* نكمل بالاسم فقط لو المتصفح ما دعمش */ }
+    const payload = { fileName: file.name, fileSize: file.size };
+    if (sha256) payload.sha256 = sha256;
+    if (headHex) payload.headHex = headHex;
+    return runScan({ path: '/scans/file', payload, resultId: 'fileResult', busyText: 'جاري فحص الملف...', type: 'file' });
+}
+
+// 6. فحص SSL/TLS
+function scanSsl() {
+    const host = document.getElementById('sslInput').value.trim();
+    if (!host) return needInput('sslResult', 'الرجاء إدخال اسم الدومين');
+    return runScan({ path: '/scans/ssl', payload: { host }, resultId: 'sslResult', busyText: 'جاري فحص الشهادة...', type: 'ssl' });
 }
 
 // تسجيل الخروج (يحوّل لصفحة الدخول حتى لو الطلب فشل)
 document.getElementById('logoutBtn').addEventListener('click', async () => {
     try {
-        await fetch(`${API_URL}/auth/logout`, { method: 'POST', credentials: 'include' });
+        await fetch(`${API_URL}/auth/logout`, { method: 'POST', headers: window.cnHeaders(), credentials: 'include' });
     } catch (_) { /* نكمل على أي حال */ }
     window.location.href = 'login.html';
 });

@@ -1,4 +1,4 @@
-const API_BASE = 'https://s7e7sfnablec-production-12fbya08.us-central1.suga.run/api';
+const API_BASE = window.CYBERNEXA_API_BASE;
 const TICKETS_URL = `${API_BASE}/tickets`;
 
 function listMessage(list, text) {
@@ -72,7 +72,7 @@ async function createTicket() {
     try {
         const response = await fetch(TICKETS_URL, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: window.cnHeaders({ 'Content-Type': 'application/json' }),
             body: JSON.stringify({ subject, message }),
             credentials: 'include'
         });

@@ -1,20 +1,11 @@
-const express = require('express');
-const adminController = require('../controllers/adminController');
-const { protect } = require('../middleware/authMiddleware');
-
-const router = express.Router();
-
-router.use(protect);
-router.use((req, res, next) => {
-    if (req.user.role !== 'admin') {
-        return res.status(403).json({ status: 'error', message: 'غير مصرح لك بالدخول' });
-    }
-    next();
-});
-
-router.get('/stats', adminController.getStats);
-router.get('/users', adminController.getAllUsers);
-router.delete('/users/:id', adminController.deleteUser);
-router.get('/logs', adminController.getSuspiciousLogins);
-
+const router = require('express').Router();
+const controller = require('../controllers/adminController');
+const { protect, restrictTo } = require('../middleware/authMiddleware');
+router.use(protect, restrictTo('admin'));
+router.get('/stats', controller.getStats);
+router.get('/users', controller.getAllUsers);
+router.delete('/users/:id', controller.deleteUser);
+router.get('/suspicious-logins', controller.getSuspiciousLogins);
+router.get('/audit-logs', controller.getAuditLogs);
+router.get('/soc-summary', controller.getSocSummary);
 module.exports = router;

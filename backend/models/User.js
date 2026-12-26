@@ -1,30 +1,24 @@
 const mongoose = require('mongoose');
-const bcrypt = require('bcryptjs');
 
 const userSchema = new mongoose.Schema({
-  name: { type: String, required: [true, 'Name is required'], trim: true },
-  email: { type: String, unique: true, sparse: true, lowercase: true, trim: true },
-  phone: { type: String, unique: true, sparse: true },
-  passwordHash: { type: String, required: function() { return !this.googleId; } },
-  googleId: { type: String, unique: true, sparse: true },
+  name: { type: String, required: true, trim: true, minlength: 2, maxlength: 80 },
+  email: { type: String, trim: true, lowercase: true, sparse: true, unique: true },
+  phone: { type: String, trim: true, sparse: true, unique: true },
+  passwordHash: { type: String, required: true, select: false },
   role: { type: String, enum: ['user', 'admin'], default: 'user' },
-  isVerified: { type: Boolean, default: false },
-  otpCode: String,
-  otpExpires: Date,
-  passwordResetToken: String,
-  passwordResetExpires: Date
-}, { timestamps: true });
+  // Incremented on logout/password reset to revoke every previously issued JWT.
+  tokenVersion: { type: Number, default: 0, min: 0 },
+  // قفل الحساب المؤقت بعد محاولات فاشلة (select:false عشان ما يظهرش في /me أو قائمة المستخدمين)
+  emailVerified: { type: Boolean, default: false },
+  resetHash: { type: String, select: false }, resetExpires: { type: Date, select: false },
+  verifyHash: { type: String, select: false }, verifyExpires: { type: Date, select: false },
+  failedLoginAttempts: { type: Number, default: 0, min: 0, select: false },
+  lockUntil: { type: Date, default: null, select: false }
+}, { timestamps: true, versionKey: false });
 
-userSchema.pre('save', async function(next) {
-  if (!this.isModified('passwordHash') || !this.passwordHash) return next();
-  const salt = await bcrypt.genSalt(12);
-  this.passwordHash = await bcrypt.hash(this.passwordHash, salt);
+userSchema.pre('validate', function(next) {
+  if (!this.email && !this.phone) this.invalidate('email', 'Email or phone is required');
   next();
 });
-
-userSchema.methods.comparePassword = async function(candidatePassword) {
-  if (!this.passwordHash) return false;
-  return await bcrypt.compare(candidatePassword, this.passwordHash);
-};
 
 module.exports = mongoose.model('User', userSchema);
