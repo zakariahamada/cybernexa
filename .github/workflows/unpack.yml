@@ -1,0 +1,17 @@
+name: unpack
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          [ -f CYBERNEXA-Full.zip ] || exit 0
+          unzip -q CYBERNEXA-Full.zip -d /tmp/cn
+          git rm -rq -- . ':!.github'
+          cp -a /tmp/cn/. .
+          git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "unpack"
+          git push
